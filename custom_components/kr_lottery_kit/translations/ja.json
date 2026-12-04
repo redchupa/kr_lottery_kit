@@ -17,7 +17,8 @@
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in, weekly 5-game guard)",
           "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
           "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-          "pension_worker_token": "Optional Companion Worker Bearer Token"
+          "pension_worker_token": "Optional Companion Worker Bearer Token",
+          "admin_only": "サイドバーパネルとそのデータを管理者のみに表示（エンティティの状態は従来どおり表示）"
         }
       },
       "reauth_confirm": {
@@ -61,7 +62,8 @@
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in)",
           "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
           "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-          "pension_worker_token": "New Companion Worker Token (blank to keep)"
+          "pension_worker_token": "New Companion Worker Token (blank to keep)",
+          "admin_only": "サイドバーパネルとそのデータを管理者のみに表示（エンティティの状態は従来どおり表示）"
         }
       }
     },

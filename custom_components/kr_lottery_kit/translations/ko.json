@@ -17,7 +17,8 @@
           "enable_lotto_purchase": "로또 6/45 구매 기능 허용 (기본 꺼짐, 주간 5게임 한도)",
           "enable_pension_purchase": "연금복권 720+ Companion Worker 구매 허용 (기본 꺼짐)",
           "pension_worker_url": "선택형 연금복권 Companion Worker URL",
-          "pension_worker_token": "선택형 Companion Worker 인증 토큰"
+          "pension_worker_token": "선택형 Companion Worker 인증 토큰",
+          "admin_only": "사이드바 패널과 그 데이터를 관리자에게만 보이기 (엔티티 상태는 기존처럼 보입니다)"
         }
       },
       "reauth_confirm": {
@@ -61,7 +62,8 @@
           "enable_lotto_purchase": "로또 6/45 구매 기능 허용",
           "enable_pension_purchase": "연금복권 720+ Companion Worker 구매 허용",
           "pension_worker_url": "선택형 연금복권 Companion Worker URL",
-          "pension_worker_token": "새 Companion Worker 인증 토큰 (비우면 유지)"
+          "pension_worker_token": "새 Companion Worker 인증 토큰 (비우면 유지)",
+          "admin_only": "사이드바 패널과 그 데이터를 관리자에게만 보이기 (엔티티 상태는 기존처럼 보입니다)"
         }
       }
     },

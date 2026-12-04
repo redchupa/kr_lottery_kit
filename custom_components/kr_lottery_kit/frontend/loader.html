@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LotTo</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; display: grid; place-items: center; height: 100vh; color: #64748b; background: transparent; }
+</style>
+</head>
+<body>
+<div id="status">LotTo 대시보드를 불러오는 중...</div>
+<script>
+(function () {
+  let loaded = false;
+  window.addEventListener("message", async function (ev) {
+    if (ev.origin !== window.location.origin || loaded) return;
+    if (!ev.data || ev.data.type !== "kr-lottery-auth" || !ev.data.token) return;
+    loaded = true;
+    window.__krLotteryToken = ev.data.token;
+    try {
+      const resp = await fetch("/api/kr_lottery_kit/page", {
+        headers: { Authorization: "Bearer " + ev.data.token },
+        cache: "no-store",
+      });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const html = await resp.text();
+      document.open();
+      document.write(html);
+      document.close();
+    } catch (err) {
+      document.getElementById("status").textContent = "대시보드를 불러오지 못했습니다: " + err.message;
+    }
+  });
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "kr-lottery-ready" }, window.location.origin);
+  }
+})();
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_ACCOUNTS,
+    CONF_ADMIN_ONLY,
     CONF_ENABLE_LOTTO_PURCHASE,
     CONF_ENABLE_PENSION_PURCHASE,
     CONF_PENSION_WORKER_TOKEN,
@@ -108,6 +109,12 @@ def _schema(defaults: dict[str, Any], include_accounts: bool = True) -> vol.Sche
     ] = BooleanSelector()
     fields[
         vol.Optional(
+            CONF_ADMIN_ONLY,
+            default=bool(defaults.get(CONF_ADMIN_ONLY, False)),
+        )
+    ] = BooleanSelector()
+    fields[
+        vol.Optional(
             CONF_PENSION_WORKER_URL,
             default=str(defaults.get(CONF_PENSION_WORKER_URL, "") or ""),
         )
@@ -152,6 +159,7 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_ENABLE_PENSION_PURCHASE: bool(
                         user_input.get(CONF_ENABLE_PENSION_PURCHASE, False)
                     ),
+                    CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
                     CONF_PENSION_WORKER_URL: worker_url,
                     CONF_PENSION_WORKER_TOKEN: str(
                         user_input.get(CONF_PENSION_WORKER_TOKEN, "") or ""
@@ -252,6 +260,7 @@ class KrLotteryKitOptionsFlow(OptionsFlow):
                         CONF_ENABLE_PENSION_PURCHASE: bool(
                             user_input.get(CONF_ENABLE_PENSION_PURCHASE, False)
                         ),
+                        CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
                         CONF_PENSION_WORKER_URL: worker_url,
                         CONF_PENSION_WORKER_TOKEN: new_token
                         if new_token

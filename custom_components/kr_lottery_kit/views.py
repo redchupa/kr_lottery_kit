@@ -17,7 +17,9 @@ from .coordinator import KrLotteryCoordinator
 from .dashboard_api import CSRF_HEADER, DashboardInputError, csrf_ok
 from .features import Ledger, ledger_to_csv, now_kst, number_stats, simulate_lotto_numbers
 
-_REGISTERED_HASS_IDS: set[int] = set()
+# hass.data flag (outside hass.data[DOMAIN], whose keys are entry ids): views
+# can only be registered once per Home Assistant run.
+_VIEWS_KEY = f"{DOMAIN}_views_registered"
 MAX_JSON_BODY = 256 * 1024
 
 
@@ -26,6 +28,11 @@ def _get_coord(hass: HomeAssistant) -> KrLotteryCoordinator | None:
         if isinstance(val, dict) and "coordinator" in val:
             return val["coordinator"]
     return None
+
+
+def _can_view(request: web.Request, coord: KrLotteryCoordinator) -> bool:
+    """With the admin-only option on, balances and history are hidden from non-admins."""
+    return not coord.admin_only or _is_admin(request)
 
 
 def _is_admin(request: web.Request) -> bool:
@@ -68,6 +75,8 @@ class LotteryPageView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return web.Response(status=503, text="KR Lottery Kit not loaded")
+        if not _can_view(request, coord):
+            return web.Response(status=403)
         nonce = secrets.token_urlsafe(16)
         prefs_json = json.dumps(coord.prefs, ensure_ascii=False).replace("<", "\\u003c")
         theme = str(coord.prefs.get("theme") or "system")
@@ -102,6 +111,8 @@ class LotteryDashboardView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         data = coord.data or {}
         return _json_resp(
             {
@@ -127,12 +138,16 @@ class LotteryPrefsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         return _json_resp(coord.prefs)
 
     async def put(self, request: web.Request) -> web.Response:
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         if not csrf_ok(coord.csrf_token, request.headers.get(CSRF_HEADER)):
             return _json_resp({"error": "invalid_csrf"}, 403)
         try:
@@ -152,12 +167,16 @@ class LotterySettingsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         return _json_resp(coord.settings)
 
     async def put(self, request: web.Request) -> web.Response:
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         if not _is_admin(request) or not csrf_ok(coord.csrf_token, request.headers.get(CSRF_HEADER)):
             return _json_resp({"error": "forbidden"}, 403)
         try:
@@ -177,6 +196,8 @@ class LotteryPurchaseView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         if not _is_admin(request) or not csrf_ok(coord.csrf_token, request.headers.get(CSRF_HEADER)):
             return _json_resp({"status": "error", "message": "관리자 인증 또는 CSRF 토큰이 유효하지 않습니다."}, 403)
         try:
@@ -204,6 +225,8 @@ class LotteryReloginView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         if not _is_admin(request) or not csrf_ok(coord.csrf_token, request.headers.get(CSRF_HEADER)):
             return _json_resp({"error": "forbidden"}, 403)
         try:
@@ -224,6 +247,8 @@ class LotteryStatsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         acct = request.query.get("account") or ""
         led = Ledger(coord.ledger)
         return _json_resp(led.stats(now_kst(), acct=acct))
@@ -238,6 +263,8 @@ class LotteryLedgerExportView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return web.Response(status=503)
+        if not _can_view(request, coord):
+            return web.Response(status=403)
         fmt = (request.query.get("format") or "json").lower()
         if fmt == "csv":
             csv_txt = ledger_to_csv(coord.ledger)
@@ -259,6 +286,8 @@ class LotteryLedgerImportView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         if not _is_admin(request) or not csrf_ok(coord.csrf_token, request.headers.get(CSRF_HEADER)):
             return _json_resp({"error": "forbidden"}, 403)
         try:
@@ -281,6 +310,8 @@ class LotterySimulateView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         raw_nums = request.query.get("numbers", "")
         try:
             nums = [int(x.strip()) for x in raw_nums.split(",") if x.strip()]
@@ -301,6 +332,8 @@ class LotteryNumberStatsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         try:
             rounds = await coord._mobile_api.async_get_round_history(count=100)
             return _json_resp(number_stats(rounds))
@@ -317,6 +350,8 @@ class LotteryInsightsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         now = now_kst()
         today = now.date()
         acct = request.query.get("account") or ""
@@ -376,6 +411,8 @@ class LotteryCalendarFeedView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _can_view(request, coord):
+            return _json_resp({"error": "forbidden"}, 403)
         return _json_resp({"url": f"{API_PREFIX}/calendar.ics?token={coord.calendar_token}"})
 
 
@@ -404,6 +441,8 @@ class LotteryCalendarIcsView(HomeAssistantView):
         tok = request.query.get("token", "")
         if request.get("hass_user") is None and not csrf_ok(coord.calendar_token, tok):
             return web.Response(status=401)
+        if request.get("hass_user") is not None and not _can_view(request, coord):
+            return web.Response(status=403)
         now = now_kst()
         today = now.date()
         ics = insights.build_ics(
@@ -428,6 +467,8 @@ class LotteryDiagnosticsView(HomeAssistantView):
         coord = _get_coord(request.app["hass"])
         if not coord:
             return _json_resp({"error": "not_loaded"}, 503)
+        if not _is_admin(request):
+            return _json_resp({"error": "forbidden"}, 403)
         return _json_resp(
             {
                 "version": APP_VERSION,
@@ -438,8 +479,7 @@ class LotteryDiagnosticsView(HomeAssistantView):
 
 
 def async_register_views(hass: HomeAssistant) -> None:
-    hass_id = id(hass)
-    if hass_id in _REGISTERED_HASS_IDS:
+    if hass.data.get(_VIEWS_KEY):
         return
     for view_cls in (
         LotteryPageView,
@@ -462,4 +502,4 @@ def async_register_views(hass: HomeAssistant) -> None:
         LotteryDiagnosticsView,
     ):
         hass.http.register_view(view_cls())
-    _REGISTERED_HASS_IDS.add(hass_id)
+    hass.data[_VIEWS_KEY] = True

@@ -82,3 +82,23 @@ async def test_refresh_button_raises_during_cooldown() -> None:
     with pytest.raises(HomeAssistantError) as err:
         await btn.async_press()
     assert err.value.translation_key == "refresh_cooldown"
+
+
+def test_panel_assets_are_static_files() -> None:
+    for rel in ("js/panel.js", "loader.html", "ha-bridge.js"):
+        assert (CC / "frontend" / rel).is_file(), rel
+    src = (CC / "panel.py").read_text(encoding="utf-8")
+    assert "open(" not in src and "_REGISTERED_HASS_IDS" not in src
+
+
+def test_admin_only_hides_read_views_from_non_admins() -> None:
+    pytest.importorskip("homeassistant")
+    views = _load_pkg_module("views")
+    coord = MagicMock()
+    admin = {"hass_user": MagicMock(is_admin=True)}
+    member = {"hass_user": MagicMock(is_admin=False)}
+    coord.admin_only = False
+    assert views._can_view(member, coord)
+    coord.admin_only = True
+    assert not views._can_view(member, coord)
+    assert views._can_view(admin, coord)

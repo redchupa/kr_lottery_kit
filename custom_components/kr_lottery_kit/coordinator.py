@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import (
     APP_VERSION,
     CONF_ACCOUNTS,
+    CONF_ADMIN_ONLY,
     CONF_ENABLE_LOTTO_PURCHASE,
     CONF_ENABLE_PENSION_PURCHASE,
     CONF_PENSION_WORKER_TOKEN,
@@ -128,6 +129,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.base_interval = base_interval
         self.data_dir = Path(hass.config.path(DATA_SUBDIR)).resolve()
         self.enable_lotto_purchase = bool(merged.get(CONF_ENABLE_LOTTO_PURCHASE, False))
+        self.admin_only = bool(merged.get(CONF_ADMIN_ONLY, False))
         self.enable_pension_purchase = bool(merged.get(CONF_ENABLE_PENSION_PURCHASE, False))
         self.pension_worker_url = str(merged.get(CONF_PENSION_WORKER_URL, "") or "").strip()
         self.pension_worker_token = str(merged.get(CONF_PENSION_WORKER_TOKEN, "") or "").strip()

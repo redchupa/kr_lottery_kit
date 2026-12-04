@@ -61,6 +61,9 @@ async def call_pension_worker_purchase(
 
     timeout = aiohttp.ClientTimeout(total=45, connect=10)
     try:
+        # A short-lived session per call on purpose: purchases are rare (a few a
+        # day), trust_env=False keeps HA proxy settings from rerouting the
+        # Worker token, and nothing is shared with other integrations' cookies.
         async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
             async with session.post(f"{base}/api/purchase", json=payload, headers=headers) as resp:
                 try:

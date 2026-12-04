@@ -28,7 +28,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async_register_views(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await async_setup_panel(hass)
+    await async_setup_panel(hass, require_admin=coordinator.admin_only)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
