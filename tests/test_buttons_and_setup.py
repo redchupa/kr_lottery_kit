@@ -102,3 +102,27 @@ def test_admin_only_hides_read_views_from_non_admins() -> None:
     coord.admin_only = True
     assert not views._can_view(member, coord)
     assert views._can_view(admin, coord)
+
+
+@pytest.mark.asyncio
+async def test_diagnostics_returns_scrubbed_copy_text() -> None:
+    pytest.importorskip("homeassistant")
+    import json as _json
+
+    views = _load_pkg_module("views")
+    coord = MagicMock()
+    coord.usernames = ["u1"]
+    coord.enable_lotto_purchase = False
+    coord.pension_worker_url = ""
+    coord.admin_only = False
+    coord._ring_handler.tail.return_value = ["Account_1 login from 203.0.113.45 ok"]
+    hass = MagicMock()
+    hass.data = {}
+    views._get_coord = lambda _hass: coord
+    request = MagicMock(**{"get.side_effect": lambda k, d=None: {"hass_user": MagicMock(is_admin=True)}.get(k, d)})
+    request.app = {"hass": hass}
+    resp = await views.LotteryDiagnosticsView().get(request)
+    body = _json.loads(resp.text)
+    assert "203.0.113.45" not in body["text"]
+    assert "Account_1" in body["text"]
+    assert body["text"].startswith("KR Lottery Kit ")

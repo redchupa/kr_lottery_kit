@@ -15,7 +15,14 @@ from . import dashboard_page, insights
 from .const import API_PREFIX, APP_VERSION, DOMAIN
 from .coordinator import KrLotteryCoordinator
 from .dashboard_api import CSRF_HEADER, DashboardInputError, csrf_ok
-from .features import Ledger, ledger_to_csv, now_kst, number_stats, simulate_lotto_numbers
+from .features import (
+    Ledger,
+    ledger_to_csv,
+    now_kst,
+    number_stats,
+    scrub_text,
+    simulate_lotto_numbers,
+)
 
 # hass.data flag (outside hass.data[DOMAIN], whose keys are entry ids): views
 # can only be registered once per Home Assistant run.
@@ -469,11 +476,24 @@ class LotteryDiagnosticsView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not _is_admin(request):
             return _json_resp({"error": "forbidden"}, 403)
+        # Log lines already carry account aliases; scrub_text also hides
+        # e-mails, IPs and tokens. The dashboard copies "text" to the clipboard.
+        logs = [scrub_text(line) for line in coord._ring_handler.tail(80)]
+        header = [
+            f"KR Lottery Kit {APP_VERSION}",
+            f"accounts: {len(coord.usernames)}",
+            f"lotto purchase: {'on' if coord.enable_lotto_purchase else 'off'}",
+            f"pension worker: {'set' if coord.pension_worker_url else 'not set'}",
+            f"admin only: {'on' if coord.admin_only else 'off'}",
+            "",
+            "--- recent log ---",
+        ]
         return _json_resp(
             {
                 "version": APP_VERSION,
                 "account_count": len(coord.usernames),
-                "logs": coord._ring_handler.tail(80),
+                "logs": logs,
+                "text": "\n".join(header + (logs or ["(no log lines yet)"])),
             }
         )
 
