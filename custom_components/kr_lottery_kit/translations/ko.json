@@ -89,5 +89,13 @@
       "title": "복권 계정 자동 로그인 일시 중지",
       "description": "{account}의 연속 인증 오류로 계정 잠금을 막기 위해 자동 로그인을 중지했습니다. 통합 설정에서 비밀번호를 다시 입력해 주세요."
     }
+  },
+  "exceptions": {
+    "refresh_cooldown": {
+      "message": "60초 안에 이미 수동 새로고침을 했습니다. 잠시 후 다시 시도하세요."
+    },
+    "purchase_error": {
+      "message": "구매 요청이 오류로 끝났습니다: {message}"
+    }
   }
 }

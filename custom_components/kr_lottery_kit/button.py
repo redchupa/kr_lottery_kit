@@ -6,11 +6,13 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, INTEGRATION_NAME
 from .coordinator import KrLotteryCoordinator
+from .dashboard_api import DashboardInputError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,7 +53,10 @@ class KrLotteryRefreshButton(ButtonEntity):
     async def async_press(self) -> None:
         ok = await self._coord.async_safe_manual_refresh()
         if not ok:
-            _LOGGER.info("KR Lottery Kit manual refresh skipped (60s cooldown active).")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="refresh_cooldown",
+            )
 
 
 class AccountBuyLottoAuto1Button(ButtonEntity):
@@ -70,5 +75,14 @@ class AccountBuyLottoAuto1Button(ButtonEntity):
         self._attr_device_info = _device_info(entry)
 
     async def async_press(self) -> None:
-        status, msg = await self._coord.async_purchase(self._alias_id, "lotto_auto_1")
-        _LOGGER.info("KR Lottery Kit button purchase (%s): %s - %s", self._alias_id, status, msg)
+        try:
+            status, msg = await self._coord.async_purchase(self._alias_id, "lotto_auto_1")
+        except DashboardInputError as exc:
+            status, msg = "error", str(exc)
+        _LOGGER.info("KR Lottery Kit button purchase (%s): %s", self._alias_id, status)
+        if status != "success":
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="purchase_error",
+                translation_placeholders={"message": str(msg)[:200]},
+            )

@@ -15,6 +15,10 @@ PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = KrLotteryCoordinator(hass, entry)
+    # The coordinator attaches a log handler and opens HTTP sessions as soon as
+    # it is created. Register the cleanup now so a failed first refresh (setup
+    # retry) does not leak them; it also runs on a normal unload.
+    entry.async_on_unload(coordinator.async_close)
     await coordinator.async_init_runtime()
     await coordinator.async_config_entry_first_refresh()
 
@@ -35,10 +39,6 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    ed = hass.data.get(DOMAIN, {}).get(entry.entry_id)
-    if ed and "coordinator" in ed:
-        await ed["coordinator"].async_close()
-
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)

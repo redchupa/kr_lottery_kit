@@ -89,5 +89,13 @@
       "title": "Lottery account login locked",
       "description": "Automatic login for {account} was paused after repeated credential errors to prevent account lockout. Reauthenticate with the updated password."
     }
+  },
+  "exceptions": {
+    "refresh_cooldown": {
+      "message": "A manual refresh ran less than 60 seconds ago. Try again shortly."
+    },
+    "purchase_error": {
+      "message": "The purchase request ended with an error: {message}"
+    }
   }
 }
