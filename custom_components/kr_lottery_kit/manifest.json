@@ -1,0 +1,20 @@
+{
+  "domain": "kr_lottery_kit",
+  "name": "KR Lottery Kit",
+  "codeowners": [
+    "@redchupa"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/redchupa/kr_lottery_kit",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/redchupa/kr_lottery_kit/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

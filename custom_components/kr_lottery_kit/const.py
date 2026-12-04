@@ -1,0 +1,28 @@
+"""Constants for KR Lottery Kit."""
+from __future__ import annotations
+
+DOMAIN = "kr_lottery_kit"
+INTEGRATION_NAME = "KR Lottery Kit"
+APP_VERSION = "1.0.0"
+
+CONF_ACCOUNTS = "accounts"
+CONF_ENABLE_LOTTO_PURCHASE = "enable_lotto_purchase"
+CONF_ENABLE_PENSION_PURCHASE = "enable_pension_purchase"
+CONF_PENSION_WORKER_URL = "pension_worker_url"
+CONF_PENSION_WORKER_TOKEN = "pension_worker_token"
+CONF_SCAN_INTERVAL = "scan_interval"
+
+DEFAULT_SCAN_INTERVAL = 3600
+MIN_SCAN_INTERVAL = 1800
+MAX_SCAN_INTERVAL = 86400
+
+RELOGIN_COOLDOWN_SECONDS = 60.0
+MANUAL_REFRESH_COOLDOWN_SECONDS = 60.0
+
+PANEL_URL = "kr-lottery-kit"
+PANEL_TITLE = "LotTo"
+PANEL_ICON = "mdi:ticket-confirmation-outline"
+API_PREFIX = "/api/kr_lottery_kit"
+STATIC_PANEL_URL = "/kr_lottery_kit_panel"
+DATA_SUBDIR = ".storage/kr_lottery_kit"
+ISSUE_AUTH_LOCKED = "auth_locked"

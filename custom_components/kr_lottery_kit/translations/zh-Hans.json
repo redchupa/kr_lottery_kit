@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "KR Lottery Kit",
+        "description": "Leave account fields blank to run in public mode (winning numbers, statistics, simulator), or configure up to 4 accounts.",
+        "data": {
+          "account_1_username": "Account 1 ID (optional)",
+          "account_1_password": "Account 1 Password",
+          "account_2_username": "Account 2 ID (optional)",
+          "account_2_password": "Account 2 Password",
+          "account_3_username": "Account 3 ID (optional)",
+          "account_3_password": "Account 3 Password",
+          "account_4_username": "Account 4 ID (optional)",
+          "account_4_password": "Account 4 Password",
+          "scan_interval": "Polling interval (seconds, min 1800s)",
+          "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in, weekly 5-game guard)",
+          "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
+          "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
+          "pension_worker_token": "Optional Companion Worker Bearer Token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate KR Lottery Kit",
+        "description": "Update account passwords to unlock automatic login after a password change or lockout.",
+        "data": {
+          "account_1_username": "Account 1 ID",
+          "account_1_password": "Account 1 New Password",
+          "account_2_username": "Account 2 ID",
+          "account_2_password": "Account 2 New Password",
+          "account_3_username": "Account 3 ID",
+          "account_3_password": "Account 3 New Password",
+          "account_4_username": "Account 4 ID",
+          "account_4_password": "Account 4 New Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_worker_url": "Worker URL must start with http:// or https:// without embedded credentials."
+    },
+    "abort": {
+      "already_configured": "KR Lottery Kit is already configured.",
+      "reauth_successful": "Reauthentication succeeded."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "KR Lottery Kit Options",
+        "description": "Leave password or token fields blank to keep existing stored values.",
+        "data": {
+          "account_1_username": "Account 1 ID",
+          "account_1_password": "Account 1 New Password (blank to keep)",
+          "account_2_username": "Account 2 ID",
+          "account_2_password": "Account 2 New Password (blank to keep)",
+          "account_3_username": "Account 3 ID",
+          "account_3_password": "Account 3 New Password (blank to keep)",
+          "account_4_username": "Account 4 ID",
+          "account_4_password": "Account 4 New Password (blank to keep)",
+          "scan_interval": "Polling interval (seconds, min 1800s)",
+          "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in)",
+          "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
+          "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
+          "pension_worker_token": "New Companion Worker Token (blank to keep)"
+        }
+      }
+    },
+    "error": {
+      "invalid_worker_url": "Worker URL must start with http:// or https:// without embedded credentials."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "lotto_latest_winning": {
+        "name": "乐透6/45最新开奖"
+      },
+      "pension_latest_winning": {
+        "name": "年金彩票720+最新开奖"
+      }
+    },
+    "button": {
+      "refresh_now": {
+        "name": "立即刷新"
+      }
+    }
+  },
+  "issues": {
+    "auth_locked": {
+      "title": "Lottery account login locked",
+      "description": "Automatic login for {account} was paused after repeated credential errors to prevent account lockout. Reauthenticate with the updated password."
+    }
+  }
+}
