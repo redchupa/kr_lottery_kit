@@ -196,6 +196,25 @@ class DailyPensionPurchaseTracker:
     def reset(self) -> None:
         self._counts.clear()
 
+    def restore(self, username: str, day: date, count: int) -> None:
+        """Restore a persisted count for today (ignored for any other day)."""
+        if day != self._date_fn():
+            return
+        try:
+            value = max(0, int(count))
+        except (TypeError, ValueError):
+            return
+        if value:
+            self._counts[(username, day)] = value
+
+    def today_counts(self) -> Dict[str, int]:
+        """Return today's per-username counts for persistence."""
+        today = self._date_fn()
+        return {u: n for (u, d), n in self._counts.items() if d == today and n > 0}
+
+    def today(self) -> date:
+        return self._date_fn()
+
 
 class InterAccountPurchaseGuard:
     """다중 계정 동시 구매 차단 및 계정 간 쿨다운(기본 20초) 보안 가드."""

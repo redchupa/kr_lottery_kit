@@ -181,6 +181,16 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             accounts = _extract_accounts(user_input, existing=existing_accounts)
             updated = {**reauth_entry.data, CONF_ACCOUNTS: accounts}
+            # The options flow also stores CONF_ACCOUNTS, and options override data
+            # when the coordinator merges them. Drop the stale copy so the new
+            # credentials actually take effect.
+            options = {
+                k: v for k, v in reauth_entry.options.items() if k != CONF_ACCOUNTS
+            }
+            if options != dict(reauth_entry.options):
+                self.hass.config_entries.async_update_entry(
+                    reauth_entry, options=options
+                )
             return self.async_update_reload_and_abort(reauth_entry, data=updated)
 
         fields: dict[Any, Any] = {}

@@ -80,6 +80,10 @@ KST = timezone(timedelta(hours=9))
 PREFS_FILE = "prefs.json"
 LOGIN_GUARD_FILE = "login_guard.json"
 CALENDAR_TOKEN_FILE = "calendar_token.json"
+# Double-purchase locks and today's pension counts, keyed by account alias
+# (never by username) so they survive restarts and reloads.
+PURCHASE_SAFETY_FILE = "purchase_safety.json"
+UNLOCK_HINT = " 구매내역을 확인한 뒤 대시보드에서 재로그인하면 잠금이 풀립니다."
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:
@@ -173,6 +177,10 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         saved_guards = await self.hass.async_add_executor_job(
             _read_json, self.data_dir / LOGIN_GUARD_FILE, {}
         )
+        safety = await self.hass.async_add_executor_job(
+            _read_json, self.data_dir / PURCHASE_SAFETY_FILE, {}
+        )
+        self._restore_purchase_safety(safety if isinstance(safety, dict) else {})
         for u in self.usernames:
             pw = self._raw_accounts_map.get(u, "")
             aid, label = self.aliases[u]
@@ -216,6 +224,51 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             tok = secrets.token_urlsafe(24)
             _atomic_write_json(self.data_dir / CALENDAR_TOKEN_FILE, {"token": tok})
         self.calendar_token = tok
+
+    def _restore_purchase_safety(self, safety: dict[str, Any]) -> None:
+        by_alias = {aid: u for u, (aid, _label) in self.aliases.items()}
+        locks = safety.get("uncertain")
+        if isinstance(locks, dict):
+            for aid, msg in locks.items():
+                username = by_alias.get(aid)
+                if username and isinstance(msg, str) and msg:
+                    self.uncertain_lock[username] = msg
+        pension = safety.get("pension")
+        if isinstance(pension, dict):
+            day = str(pension.get("date") or "")
+            counts = pension.get("counts")
+            if day == self.pension_tracker.today().isoformat() and isinstance(counts, dict):
+                for aid, count in counts.items():
+                    username = by_alias.get(aid)
+                    if username:
+                        self.pension_tracker.restore(
+                            username, self.pension_tracker.today(), count
+                        )
+
+    async def _save_purchase_safety(self) -> None:
+        payload = {
+            "uncertain": {
+                self.aliases[u][0]: msg
+                for u, msg in self.uncertain_lock.items()
+                if u in self.aliases
+            },
+            "pension": {
+                "date": self.pension_tracker.today().isoformat(),
+                "counts": {
+                    self.aliases[u][0]: n
+                    for u, n in self.pension_tracker.today_counts().items()
+                    if u in self.aliases
+                },
+            },
+        }
+        async with self._store_lock:
+            try:
+                await self.hass.async_add_executor_job(
+                    _atomic_write_json, self.data_dir / PURCHASE_SAFETY_FILE, payload
+                )
+            except OSError as exc:
+                # Keep the in-memory lock; never turn a finished purchase into an error.
+                _LOGGER.error("Could not save purchase safety state: %s", type(exc).__name__)
 
     async def _save_guard_state(self, alias_id: str, state: dict[str, Any]) -> None:
         async with self._store_lock:
@@ -398,7 +451,10 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return False, f"재로그인 쿨다운 중입니다. {rem}초 후 다시 시도하세요."
         self._last_relogin[username] = now
         acc = self.accounts[username]
-        self.uncertain_lock.pop(username, None)
+        # Re-login is the documented "I checked the purchase history" action,
+        # so it is the only way to clear a double-purchase lock.
+        if self.uncertain_lock.pop(username, None) is not None:
+            await self._save_purchase_safety()
         try:
             await acc["client"].async_login(manual=True)
             await self._refresh_account(username)
@@ -479,8 +535,9 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 except DhLotteryError as exc:
                     msg = str(exc)
                     if getattr(exc, "uncertain", False) or "결과를 확인하지 못했습니다" in msg:
-                        lock_msg = uncertain_order_message(exc)
+                        lock_msg = uncertain_order_message(exc) + UNLOCK_HINT
                         self.uncertain_lock[username] = lock_msg
+                        await self._save_purchase_safety()
                         acc["last_error"] = lock_msg
                         return "error", lock_msg
                     acc["last_error"] = msg[:200]
@@ -505,12 +562,27 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 digits=d_val,
             )
             self.pension_tracker.record_purchase(username, count)
+            await self._save_purchase_safety()
             msg = str(res.get("message") or f"연금복권 {count}매 구매 요청 완료")
             acc["last_result"] = msg
             acc["last_error"] = "없음"
             await self.async_request_refresh()
             return "success", msg
-        except (PurchaseGuardError, PensionWorkerError, DashboardInputError) as exc:
+        except PensionWorkerError as exc:
+            if not exc.uncertain:
+                return "error", str(exc)
+            # The worker may have bought the tickets: count them toward today's
+            # limit and lock the account until the user checks the history.
+            self.pension_tracker.record_purchase(username, count)
+            lock_msg = (
+                "⚠️ 연금복권 구매 요청은 보냈지만 결과를 확인하지 못했습니다. "
+                f"구매가 됐을 수 있습니다. ({str(exc)[:120]})" + UNLOCK_HINT
+            )
+            self.uncertain_lock[username] = lock_msg
+            acc["last_error"] = lock_msg
+            await self._save_purchase_safety()
+            return "error", lock_msg
+        except (PurchaseGuardError, DashboardInputError) as exc:
             return "error", str(exc)
         finally:
             self.inter_account_guard.release(username, record_cooldown=record_cd)

@@ -8,7 +8,16 @@ import aiohttp
 
 
 class PensionWorkerError(RuntimeError):
-    """Raised when the optional Pension 720+ Companion Worker is unavailable or returns an error."""
+    """Raised when the optional Pension 720+ Companion Worker is unavailable or returns an error.
+
+    ``uncertain`` is True when the purchase request may already have reached the
+    worker (timeout or broken response after sending). The caller must then treat
+    the purchase as possibly completed and must not retry automatically.
+    """
+
+    def __init__(self, message: str, *, uncertain: bool = False) -> None:
+        super().__init__(message)
+        self.uncertain = uncertain
 
 
 def normalize_worker_url(raw: str | None) -> str:
@@ -54,12 +63,33 @@ async def call_pension_worker_purchase(
     try:
         async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
             async with session.post(f"{base}/api/purchase", json=payload, headers=headers) as resp:
-                data = await resp.json(content_type=None)
+                try:
+                    data = await resp.json(content_type=None)
+                except (ValueError, aiohttp.ContentTypeError):
+                    data = None
                 if resp.status >= 400:
-                    msg = data.get("detail") or data.get("message") or f"HTTP {resp.status}"
+                    msg = (
+                        (data.get("detail") or data.get("message"))
+                        if isinstance(data, dict)
+                        else None
+                    ) or f"HTTP {resp.status}"
                     raise PensionWorkerError(str(msg))
-                return data if isinstance(data, dict) else {"status": "ok"}
+                if not isinstance(data, dict):
+                    # 2xx but unreadable: the worker accepted the request, so the
+                    # purchase may have gone through.
+                    raise PensionWorkerError(
+                        "Companion Worker 응답을 해석하지 못했습니다.", uncertain=True
+                    )
+                return data
     except PensionWorkerError:
         raise
+    except aiohttp.ClientConnectorError as exc:
+        # The TCP connection was never established, so nothing was sent.
+        raise PensionWorkerError(
+            f"Companion Worker 연결 실패: {type(exc).__name__}"
+        ) from exc
     except Exception as exc:  # noqa: BLE001
-        raise PensionWorkerError(f"Companion Worker 연결 실패: {type(exc).__name__}") from exc
+        # Timeout or a dropped connection after the request was sent.
+        raise PensionWorkerError(
+            f"Companion Worker 응답 확인 실패: {type(exc).__name__}", uncertain=True
+        ) from exc
