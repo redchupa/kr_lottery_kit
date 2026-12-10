@@ -16,9 +16,25 @@
           "scan_interval": "Polling interval (seconds, min 1800s)",
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in, weekly 5-game guard)",
           "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
-          "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-          "pension_worker_token": "Optional Companion Worker Bearer Token",
           "admin_only": "Afficher le panneau latéral et ses données aux administrateurs uniquement (les états des entités restent visibles)"
+        },
+        "data_description": {
+          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply.",
+          "enable_pension_purchase": "Only takes effect when a Companion Worker URL is set in the advanced section below. With the URL blank this switch does nothing."
+        },
+        "sections": {
+          "pension_worker": {
+            "name": "Advanced: Pension 720+ Companion Worker (leave blank in most cases)",
+            "description": "The Pension 720+ shop needs a real browser, so Home Assistant alone cannot buy it. Fill these in only if you run a separate server (Companion Worker) that drives a browser for you. Leaving them blank keeps draws, stats and Lotto purchases fully working.",
+            "data": {
+              "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
+              "pension_worker_token": "Optional Companion Worker Bearer Token"
+            },
+            "data_description": {
+              "pension_worker_url": "Base address of your worker. Example: http://192.168.0.10:8080 (do not add /api/purchase). The existing LotTo add-on address does not work here.",
+              "pension_worker_token": "The secret you configured on the worker; sent in the Authorization: Bearer header. Example: 2f9c1e7a5b8d4c3e. Leave blank if your worker has no auth."
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -61,9 +77,25 @@
           "scan_interval": "Polling interval (seconds, min 1800s)",
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in)",
           "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
-          "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-          "pension_worker_token": "New Companion Worker Token (blank to keep)",
           "admin_only": "Afficher le panneau latéral et ses données aux administrateurs uniquement (les états des entités restent visibles)"
+        },
+        "data_description": {
+          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply.",
+          "enable_pension_purchase": "Only takes effect when a Companion Worker URL is set in the advanced section below. With the URL blank this switch does nothing."
+        },
+        "sections": {
+          "pension_worker": {
+            "name": "Advanced: Pension 720+ Companion Worker (leave blank in most cases)",
+            "description": "The Pension 720+ shop needs a real browser, so Home Assistant alone cannot buy it. Fill these in only if you run a separate server (Companion Worker) that drives a browser for you. Leaving them blank keeps draws, stats and Lotto purchases fully working.",
+            "data": {
+              "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
+              "pension_worker_token": "New Companion Worker Token (blank to keep)"
+            },
+            "data_description": {
+              "pension_worker_url": "Base address of your worker. Example: http://192.168.0.10:8080 (do not add /api/purchase). The existing LotTo add-on address does not work here.",
+              "pension_worker_token": "The secret you configured on the worker; sent in the Authorization: Bearer header. Example: 2f9c1e7a5b8d4c3e. Leave blank if your worker has no auth."
+            }
+          }
         }
       }
     },

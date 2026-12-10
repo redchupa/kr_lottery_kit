@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -34,6 +35,22 @@ from .const import (
 )
 from .pension_worker import normalize_worker_url
 from .purchase_guard import MAX_ACCOUNTS, clamp_update_interval
+
+# Collapsed "advanced" section holding the optional Pension 720+ Companion Worker
+# settings. Most users never need it, so it stays folded away and blank.
+SECTION_PENSION_WORKER = "pension_worker"
+_SECTION_KEYS = (CONF_PENSION_WORKER_URL, CONF_PENSION_WORKER_TOKEN)
+
+
+def _flatten(user_input: dict[str, Any] | None) -> dict[str, Any]:
+    """Lift the collapsed section's fields to the top level."""
+    flat = dict(user_input or {})
+    nested = flat.pop(SECTION_PENSION_WORKER, None)
+    if isinstance(nested, dict):
+        for key in _SECTION_KEYS:
+            if key in nested:
+                flat[key] = nested[key]
+    return flat
 
 
 def _extract_accounts(
@@ -98,13 +115,13 @@ def _schema(defaults: dict[str, Any], include_accounts: bool = True) -> vol.Sche
     fields[
         vol.Optional(
             CONF_ENABLE_LOTTO_PURCHASE,
-            default=bool(defaults.get(CONF_ENABLE_LOTTO_PURCHASE, False)),
+            default=bool(defaults.get(CONF_ENABLE_LOTTO_PURCHASE, True)),
         )
     ] = BooleanSelector()
     fields[
         vol.Optional(
             CONF_ENABLE_PENSION_PURCHASE,
-            default=bool(defaults.get(CONF_ENABLE_PENSION_PURCHASE, False)),
+            default=bool(defaults.get(CONF_ENABLE_PENSION_PURCHASE, True)),
         )
     ] = BooleanSelector()
     fields[
@@ -113,15 +130,20 @@ def _schema(defaults: dict[str, Any], include_accounts: bool = True) -> vol.Sche
             default=bool(defaults.get(CONF_ADMIN_ONLY, False)),
         )
     ] = BooleanSelector()
-    fields[
-        vol.Optional(
-            CONF_PENSION_WORKER_URL,
-            default=str(defaults.get(CONF_PENSION_WORKER_URL, "") or ""),
-        )
-    ] = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
-    # NEVER prefill stored worker token
-    fields[vol.Optional(CONF_PENSION_WORKER_TOKEN, default="")] = TextSelector(
-        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+    worker_url = str(defaults.get(CONF_PENSION_WORKER_URL, "") or "")
+    worker_fields: dict[Any, Any] = {
+        vol.Optional(CONF_PENSION_WORKER_URL, default=worker_url): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.URL)
+        ),
+        # NEVER prefill stored worker token
+        vol.Optional(CONF_PENSION_WORKER_TOKEN, default=""): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
+    }
+    fields[vol.Required(SECTION_PENSION_WORKER)] = section(
+        vol.Schema(worker_fields),
+        # Unfold only when a worker is already configured.
+        {"collapsed": not worker_url},
     )
     return vol.Schema(fields)
 
@@ -136,11 +158,12 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _flatten(user_input)
             worker_url_raw = str(user_input.get(CONF_PENSION_WORKER_URL, "") or "").strip()
             try:
                 worker_url = normalize_worker_url(worker_url_raw)
             except ValueError:
-                errors[CONF_PENSION_WORKER_URL] = "invalid_worker_url"
+                errors[SECTION_PENSION_WORKER] = "invalid_worker_url"
                 worker_url = ""
 
             if not errors:
@@ -154,10 +177,10 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
                         min_interval=MIN_SCAN_INTERVAL,
                     ),
                     CONF_ENABLE_LOTTO_PURCHASE: bool(
-                        user_input.get(CONF_ENABLE_LOTTO_PURCHASE, False)
+                        user_input.get(CONF_ENABLE_LOTTO_PURCHASE, True)
                     ),
                     CONF_ENABLE_PENSION_PURCHASE: bool(
-                        user_input.get(CONF_ENABLE_PENSION_PURCHASE, False)
+                        user_input.get(CONF_ENABLE_PENSION_PURCHASE, True)
                     ),
                     CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
                     CONF_PENSION_WORKER_URL: worker_url,
@@ -236,11 +259,12 @@ class KrLotteryKitOptionsFlow(OptionsFlow):
         existing_accounts = current.get(CONF_ACCOUNTS) or []
 
         if user_input is not None:
+            user_input = _flatten(user_input)
             worker_url_raw = str(user_input.get(CONF_PENSION_WORKER_URL, "") or "").strip()
             try:
                 worker_url = normalize_worker_url(worker_url_raw)
             except ValueError:
-                errors[CONF_PENSION_WORKER_URL] = "invalid_worker_url"
+                errors[SECTION_PENSION_WORKER] = "invalid_worker_url"
                 worker_url = ""
 
             if not errors:
@@ -255,10 +279,10 @@ class KrLotteryKitOptionsFlow(OptionsFlow):
                             min_interval=MIN_SCAN_INTERVAL,
                         ),
                         CONF_ENABLE_LOTTO_PURCHASE: bool(
-                            user_input.get(CONF_ENABLE_LOTTO_PURCHASE, False)
+                            user_input.get(CONF_ENABLE_LOTTO_PURCHASE, True)
                         ),
                         CONF_ENABLE_PENSION_PURCHASE: bool(
-                            user_input.get(CONF_ENABLE_PENSION_PURCHASE, False)
+                            user_input.get(CONF_ENABLE_PENSION_PURCHASE, True)
                         ),
                         CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
                         CONF_PENSION_WORKER_URL: worker_url,
