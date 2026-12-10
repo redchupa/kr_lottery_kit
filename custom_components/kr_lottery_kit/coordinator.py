@@ -46,6 +46,7 @@ from .dh_http import LoginGuard, credential_fingerprint, ssl_context as dh_ssl_c
 from .dh_lottery_client import DhLotteryClient, DhLotteryError, DhLotteryLoginError
 from .dh_lotto_645 import DhLotto645, DhLotto645SelMode, uncertain_order_message
 from .dh_mobile_api import DhMobileApiClient
+from .dashboard_sensors import build_account_sensors, build_public_sensors
 from .features import (
     DEFAULT_SETTINGS,
     LEDGER_FILE,
@@ -212,6 +213,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "history": [],
                 "pension_history": [],
                 "logged_in": False,
+                "sensors": {},
             }
 
     def _load_state_sync(self) -> None:
@@ -352,7 +354,42 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         return lotto_win, pension_win
 
-    async def _refresh_account(self, username: str) -> None:
+    async def _collect_dashboard_sensors(
+        self, acc: dict[str, Any], bal: Any, latest_round: int, pension_round: int
+    ) -> dict[str, Any]:
+        """Fetch purchase details the dashboard shows; each part fails on its own."""
+        client: DhLotteryClient = acc["client"]
+        lotto: DhLotto645 = acc["lotto"]
+        kwargs: dict[str, Any] = {
+            "balance": bal,
+            "weekly_bought": acc["weekly_bought"],
+            "weekly_limit": WEEKLY_LOTTO_LIMIT,
+        }
+        try:
+            if not latest_round:
+                latest_round = await lotto.async_get_latest_round_no()
+            kwargs["latest_round"] = latest_round
+            kwargs["history"] = await lotto.async_get_buy_history_this_week()
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.warning("Account %s lotto history error: %s", acc["label"], type(exc).__name__)
+        try:
+            prev_round, prev_hist = await lotto.async_get_prev_drawn_round_and_history()
+            kwargs["prev_round"] = prev_round
+            kwargs["prev_history"] = prev_hist
+            if prev_round:
+                kwargs["prev_winning"] = await lotto.async_get_round_info(prev_round)
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.warning("Account %s previous round error: %s", acc["label"], type(exc).__name__)
+        try:
+            kwargs["pension_items"] = await client.async_get_buy_list("LP72", days=14)
+            kwargs["pension_latest_round"] = pension_round
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.warning("Account %s pension history error: %s", acc["label"], type(exc).__name__)
+        return build_account_sensors(**kwargs)
+
+    async def _refresh_account(
+        self, username: str, latest_round: int = 0, pension_round: int = 0
+    ) -> None:
         acc = self.accounts[username]
         client: DhLotteryClient = acc["client"]
         try:
@@ -370,9 +407,20 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             acc["history"] = raw_hist[:20] if isinstance(raw_hist, list) else []
             acc["last_error"] = "없음"
             acc["last_result"] = f"예치금 {acc['deposit']:,}원"
+            acc["sensors"] = await self._collect_dashboard_sensors(
+                acc, bal, latest_round, pension_round
+            )
         except DhLotteryLoginError as exc:
             acc["logged_in"] = False
             acc["last_error"] = str(exc)
+            acc["sensors"] = {
+                **acc.get("sensors", {}),
+                **build_account_sensors(
+                    weekly_bought=acc["weekly_bought"],
+                    sync_status="동기화 실패 (로그인 오류)",
+                    login_error=str(exc)[:180],
+                ),
+            }
             if client.login_guard.locked:
                 ir.async_create_issue(
                     self.hass,
@@ -387,6 +435,13 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as exc:  # noqa: BLE001
             acc["last_error"] = str(exc)[:180]
             _LOGGER.warning("Account %s refresh error: %s", acc["label"], type(exc).__name__)
+            acc["sensors"] = {
+                **acc.get("sensors", {}),
+                **build_account_sensors(
+                    weekly_bought=acc["weekly_bought"],
+                    sync_status="동기화 실패 (API 오류)",
+                ),
+            }
 
     async def _async_update_data(self) -> dict[str, Any]:
         # Re-randomize next poll jitter (base_interval + 0..120s)
@@ -396,8 +451,13 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         for idx, username in enumerate(self.usernames):
             if idx > 0:
                 await asyncio.sleep(2.0)
-            await self._refresh_account(username)
+            await self._refresh_account(
+                username,
+                int(lotto_win.get("round_no") or 0),
+                int(pension_win.get("round_no") or 0),
+            )
 
+        public_sensors = build_public_sensors(lotto_win, pension_win)
         accounts_view: dict[str, dict[str, Any]] = {}
         for u, acc in self.accounts.items():
             aid = acc["alias_id"]
@@ -418,6 +478,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "last_result": acc["last_result"],
                 "last_error": acc["last_error"],
                 "history": acc["history"],
+                "sensors": {**public_sensors, **acc.get("sensors", {})},
             }
 
         return {

@@ -1,7 +1,7 @@
 """Authenticated Home Assistant HTTP views for KR Lottery Kit dashboard."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import secrets
 from typing import Any
@@ -14,7 +14,13 @@ from homeassistant.core import HomeAssistant
 from . import dashboard_page, insights
 from .const import API_PREFIX, APP_VERSION, DOMAIN
 from .coordinator import KrLotteryCoordinator
-from .dashboard_api import CSRF_HEADER, DashboardInputError, csrf_ok
+from .dashboard_api import (
+    CSRF_HEADER,
+    LOTTO_ACTIONS,
+    PENSION_ACTIONS,
+    DashboardInputError,
+    csrf_ok,
+)
 from .features import (
     Ledger,
     ledger_to_csv,
@@ -109,6 +115,15 @@ class LotteryPageView(HomeAssistantView):
         )
 
 
+def _purchase_time_open() -> bool:
+    """DH Lottery sales hours (KST): 06:00-24:00, Saturday until 20:00."""
+    now = datetime.now(timezone.utc) + timedelta(hours=9)
+    minutes = now.hour * 60 + now.minute
+    if minutes < 360:
+        return False
+    return not (now.weekday() == 5 and minutes >= 1200)
+
+
 class LotteryDashboardView(HomeAssistantView):
     url = f"{API_PREFIX}/dashboard"
     name = "api:kr_lottery_kit:dashboard"
@@ -121,13 +136,43 @@ class LotteryDashboardView(HomeAssistantView):
         if not _can_view(request, coord):
             return _json_resp({"error": "forbidden"}, 403)
         data = coord.data or {}
+        guard = coord.inter_account_guard
+        accounts = []
+        for alias_id, acc in (data.get("accounts") or {}).items():
+            username = next(
+                (u for u, a in coord.accounts.items() if a.get("alias_id") == alias_id), ""
+            )
+            accounts.append(
+                {
+                    **acc,
+                    # Fields the shared LotTo page expects (add-on schema).
+                    "enabled": True,
+                    "cooldown_remaining": round(guard.get_remaining_cooldown(username), 1)
+                    if username
+                    else 0,
+                    "manual_numbers": "",
+                    "pension_manual": "",
+                    "last_action": None,
+                    "sensors": acc.get("sensors") or {},
+                }
+            )
+        actions = {
+            key: {"label": label, "amount": amount}
+            for key, (_, label, amount) in {**LOTTO_ACTIONS, **PENSION_ACTIONS}.items()
+        }
         return _json_resp(
             {
                 "version": APP_VERSION,
+                "starting": coord.data is None,
+                "lotto_enabled": True,
+                "pension_enabled": True,
+                "purchase_available": _purchase_time_open(),
+                "cooldown_seconds": int(guard.cooldown_seconds),
+                "actions": actions,
                 "updated_at": data.get("updated_at", ""),
                 "lotto_winning": data.get("lotto_winning", {}),
                 "pension_winning": data.get("pension_winning", {}),
-                "accounts": list((data.get("accounts") or {}).values()),
+                "accounts": accounts,
                 "capabilities": data.get("capabilities", {}),
                 "prefs": coord.prefs,
                 "settings": coord.settings,
