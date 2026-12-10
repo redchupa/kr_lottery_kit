@@ -510,7 +510,8 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
       closedBody: "이 시간에는 동행복권에서 예치금·구매 내역을 새로 조회하지 않아 마지막으로 불러온 값이 보여요. 06:00가 지나면 자동으로 다시 불러옵니다. 당첨번호와 통계는 계속 갱신돼요.",
       lottoName: "로또 복권", pensionName: "연금 복권", lottoShort: "로또", pensionShort: "연금",
       loginErr: "로그인 오류", lottoErr: "로또 구매 오류", penErr: "연금 구매 오류", loadFail: "불러오기 실패: ", buyFail: "구매 요청 실패: ",
-      noAcc: "설정된 계정이 없습니다. 설정 → 기기 및 서비스 → KR Lottery Kit → 구성에서 계정을 추가하세요.", ingressOnly: "사이드바(Ingress)에서 열어야 볼 수 있습니다.",
+      noAcc: "설정된 계정이 없습니다. 설정 → 기기 및 서비스 → KR Lottery Kit → 구성에서 계정을 추가하세요.", ingressOnly: "관리자에게만 보이도록 설정되어 있습니다. 관리자 계정으로 열거나, 관리자가 KR Lottery Kit 구성에서 '관리자에게만 보이기'를 끄면 볼 수 있습니다.",
+      viewOnly: "보기 전용 계정입니다. 당첨·통계는 볼 수 있고, 구매·재로그인·자동구매·알림 등 설정 변경은 관리자 계정에서만 할 수 있습니다.", adminOnly: "관리자 계정에서만 할 수 있는 작업입니다.",
       nextLotto: "로또 추첨까지", nextPension: "연금 추첨까지", day: "일", lastPrize: "지난 회차 1등 당첨금", latestDraw: "회 당첨번호",
       heroTitle: "오늘도 1등을 향해", bonus: "보너스", notLoaded: "당첨번호를 아직 불러오지 못했습니다",
       congrats: "🎉 축하합니다! 당첨 티켓이 있어요", jackpot: "🏆 1등 당첨! 축하합니다!", congratsSub: "지난 회차 결과를 확인하세요.",
@@ -630,7 +631,8 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
       closedBody: "During this time the deposit and purchase history are not fetched from DH Lottery, so the last loaded values are shown. They refresh automatically after 06:00. Winning numbers and statistics keep updating.",
       lottoName: "Lotto 6/45", pensionName: "Pension 720+", lottoShort: "Lotto", pensionShort: "Pension",
       loginErr: "Login error", lottoErr: "Lotto purchase error", penErr: "Pension purchase error", loadFail: "Failed to load: ", buyFail: "Purchase request failed: ",
-      noAcc: "No accounts configured. Add one under Settings → Devices & services → KR Lottery Kit → Configure.", ingressOnly: "Open this from the Home Assistant sidebar (Ingress).",
+      noAcc: "No accounts configured. Add one under Settings → Devices & services → KR Lottery Kit → Configure.", ingressOnly: "This dashboard is set to administrators only. Open it with an administrator account, or ask an administrator to turn off 'administrators only' in the KR Lottery Kit options.",
+      viewOnly: "View-only account: results and stats are visible, but purchases, re-login, auto-buy and notification settings need an administrator.", adminOnly: "Only an administrator can do this.",
       nextLotto: "Next lotto draw", nextPension: "Next pension draw", day: "d", lastPrize: "Last 1st prize", latestDraw: " · winning numbers",
       heroTitle: "Aim for the jackpot", bonus: "Bonus", notLoaded: "Winning numbers not loaded yet",
       congrats: "🎉 Congratulations! You have a winning ticket", jackpot: "🏆 1st prize! Congratulations!", congratsSub: "Check last round's results.",
@@ -955,8 +957,10 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
   setInterval(function () { luckyIdx++; var m = document.getElementById("hero-msg"); if (m) m.textContent = luckyMsg(); }, 8000);
 
   // ------------------------------------------------------------ cards
+  function isAdmin() { return !!(data && data.is_admin); }
+  function adminGuard() { if (isAdmin()) return false; toast(t("adminOnly"), "warn"); return true; }
   function doRelogin(acc) {
-    if (!acc || reloginBusy[acc.id]) return;
+    if (!acc || reloginBusy[acc.id] || adminGuard()) return;
     reloginBusy[acc.id] = true; render();
     postJson("api/relogin", { account: acc.id })
       .then(function () { toast(t("reloginOk"), "ok"); return load(); })
@@ -1051,7 +1055,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     var avail = data.purchase_available, running = acc.last_action && acc.last_action.status === "running", cdLeft = cooldownLeft(acc), body = [];
     if (cdLeft > 0) body.push(h("div", { cls: "cooldown-pill", id: "cd-buy-banner", text: t("cooldownWait") + cdLeft + t("cooldownSec") }));
     function btn(label, action, extra, disabled) {
-      return h("button", { cls: "btn" + (extra || ""), type: "button", disabled: (running || cdLeft > 0 || disabled) ? "disabled" : null, onclick: function () { ask(acc, action); }, text: label });
+      return h("button", { cls: "btn" + (extra || ""), type: "button", disabled: (running || cdLeft > 0 || disabled || !isAdmin()) ? "disabled" : null, onclick: function () { ask(acc, action); }, text: label });
     }
     if (data.lotto_enabled) {
       body.push(h("div", { cls: "sect big", text: "🎱 " + t("lottoName") }));
@@ -1402,6 +1406,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     body.push(h("div", { cls: "hint", text: t("statNote") }));
     var file = h("input", { type: "file", accept: ".json,application/json", hidden: "hidden", onchange: function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return;
+      if (adminGuard()) { e.target.value = ""; return; }
       f.text().then(function (txt) { return postJson("api/ledger/import", JSON.parse(txt)); })
         .then(function (j) { toast(t("importOk") + j.added + t("importSkip") + j.skipped, "ok"); return loadStats(); })
         .then(render)
@@ -1499,6 +1504,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
         K.push(h("div", { cls: "cred" }, [h("span", { text: t(r[0]) }), h("div", null, [inp, h("button", { cls: "btn secondary small", type: "button", text: t("calCopy"), onclick: function () { copyText(inp); } })])]));
       });
       K.push(h("div", { cls: "btns tight mt8" }, [h("button", { cls: "btn secondary small", type: "button", text: t("calRotate"), onclick: function () {
+        if (adminGuard()) return;
         openModal(t("calRotateTitle"), [t("calRotateConfirm")], t("calRotate"), function () {
           postJson("api/calendar/feed/rotate", {}).then(function (j) { calFeed = j; toast(t("calRotated"), "ok"); render(); }).catch(function (e) { toast(e.message, "err"); });
         });
@@ -1610,6 +1616,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     body.push(ntog("deadline_reminder", t("nDeadline")));
     body.push(ntog("claim_reminder", t("nClaim")));
     body.push(h("div", { cls: "manual" }, [h("button", { cls: "btn secondary small", type: "button", text: "🔔 " + t("nTest"), onclick: function () {
+      if (adminGuard()) return;
       postJson("api/notify-test", {}).then(function (j) { toast(j.ok ? t("nTestOk") : t("nTestFail"), j.ok ? "ok" : "err"); }).catch(function (e) { toast(t("nTestFail") + " " + e.message, "err"); });
     } }), h("button", { cls: "btn secondary small", type: "button", text: t("diag"), onclick: copyDiag })]));
     body.push(h("div", { cls: "hint", text: t("nEvents") }));
@@ -1637,11 +1644,13 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     return getJson("api/stats" + q).then(function (j) { stats = j; }).catch(function () {});
   }
   function saveSettings(change, after) {
+    if (!isAdmin()) { render(); toast(t("adminOnly"), "warn"); if (after) after(false); return Promise.resolve(); }
     return sendJson("api/settings", "PUT", change)
       .then(function (j) { settings = j; render(); if (after) after(true); })
       .catch(function (e) { toast(t("saveErr") + e.message, "err"); if (after) after(false); });
   }
   function copyDiag() {
+    if (adminGuard()) return;
     getJson("api/diagnostics").then(function (j) {
       var txt = j.text || "";
       if (navigator.clipboard && window.isSecureContext) {
@@ -1694,6 +1703,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     var acc = currentAcc();
     renderHero(acc);
     renderCelebrate(acc);
+    if (!isAdmin()) notes.appendChild(h("div", { cls: "notice", text: t("viewOnly") }));
     if (data.starting) notes.appendChild(h("div", { cls: "notice", text: t("starting") }));
     if (data.mqtt_connected === false) notes.appendChild(h("div", { cls: "notice warn" }, [h("b", { text: t("mqttDown") }),
       h("div", { cls: "hint closed", text: (data.mqtt_error ? "(" + data.mqtt_error + ") " : "") + t("mqttHow") })]));
@@ -1761,6 +1771,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
   function closeModal() { document.getElementById("modal").classList.remove("show"); modalOk = null; }
   function modalConfirm() { var cb = modalOk; closeModal(); if (cb) cb(); }
   function ask(acc, action, preset) {
+    if (adminGuard()) return;
     var info = data.actions[action]; if (!info) return;
     var body = preset ? Object.assign({ account: acc.id, action: action }, preset) : collect(action);
     var detail = action === "lotto_manual" ? " (" + body.numbers + ")" : action === "pension_manual" ? " (" + body.group + "-" + body.digits + ")" : "";
