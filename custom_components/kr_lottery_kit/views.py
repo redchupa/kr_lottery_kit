@@ -54,6 +54,12 @@ def _is_admin(request: web.Request) -> bool:
 
 
 def _json_resp(payload: Any, status: int = 200) -> web.Response:
+    # The shared LotTo page shows ``detail`` on errors and falls back to a bare
+    # "HTTP 400" otherwise, so mirror ``message`` there.
+    if status >= 400 and isinstance(payload, dict) and "detail" not in payload:
+        msg = payload.get("message") or payload.get("error")
+        if msg:
+            payload = {**payload, "detail": str(msg)}
     return web.json_response(
         payload,
         status=status,
@@ -166,6 +172,8 @@ class LotteryDashboardView(HomeAssistantView):
                 "starting": coord.data is None,
                 "lotto_enabled": True,
                 "pension_enabled": True,
+                # Pension 720+ needs a browser; only buyable through a configured worker.
+                "pension_purchase": bool((data.get("capabilities") or {}).get("pension_purchase")),
                 "purchase_available": _purchase_time_open(),
                 "cooldown_seconds": int(guard.cooldown_seconds),
                 "actions": actions,

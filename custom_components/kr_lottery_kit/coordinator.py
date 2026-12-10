@@ -553,7 +553,8 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if is_pension and not (self.enable_pension_purchase and self.pension_worker_url):
             return (
                 "error",
-                "연금복권720+ 구매는 선택형 Companion Worker URL이 설정되고 구매 옵션이 켜진 경우에만 사용할 수 있습니다.",
+                "연금복권720+ 구매는 이 통합에서 지원하지 않습니다(구매 사이트가 실제 브라우저를 요구). "
+                "LotTo 애드온이나 동행복권 앱·사이트에서 구매해 주세요.",
             )
 
         acc = self.accounts[username]
