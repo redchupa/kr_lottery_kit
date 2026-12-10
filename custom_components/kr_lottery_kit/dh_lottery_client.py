@@ -7,6 +7,7 @@ from typing import Any, Optional
 import aiohttp
 
 from . import dh_http as H
+from .dh_pacing import paced_client_session  # server protection — do not remove (AGENTS.md)
 from .dh_rsa import RSAKey
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,7 +59,8 @@ class DhLotteryClient:
 
         # 인증서 검증을 켠다(가짜 서버에 아이디·비밀번호를 보내지 않도록). 공통 헤더는 브라우저 정보만 두고,
         # 요청 종류(페이지 이동·화면 안 데이터 요청·폼 제출)에 맞는 헤더는 요청마다 붙인다(dh_http).
-        self.session = aiohttp.ClientSession(
+        # paced_client_session spaces every DH Lottery request by >= 1 s (AGENTS.md).
+        self.session = paced_client_session(
             connector=aiohttp.TCPConnector(ssl=H.ssl_context()),
             headers=H.browser_identity(),
             timeout=aiohttp.ClientTimeout(total=15, connect=10),
