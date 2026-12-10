@@ -31,6 +31,11 @@ jobs:
           range=${prev:+$prev..}HEAD
           {
             echo "## 변경 사항"
-            git log --no-merges --format='- %s' "$range" | grep -v '^- Merge ' || true
+            # Prefer the merged PR's title (written in Korean) over the commit subject.
+            for sha in $(git log --no-merges --format=%H "$range"); do
+              title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" --jq '.[0].title // empty' 2>/dev/null || true)
+              [ -n "$title" ] || title=$(git log -1 --format=%s "$sha")
+              echo "- $title"
+            done
           } > notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
