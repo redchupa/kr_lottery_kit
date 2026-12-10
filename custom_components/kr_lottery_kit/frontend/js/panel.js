@@ -34,7 +34,7 @@ if (!customElements.get('kr-lottery-kit-panel')) {
       this.appendChild(this._bar);
       this._applyNarrow();
       this._iframe = document.createElement('iframe');
-      this._iframe.src = '/kr_lottery_kit_panel/loader.html?v=' + Date.now();
+      this._iframe.src = '/api/kr_lottery_kit_panel/loader.html?v=' + Date.now();
       this._iframe.style.cssText = 'flex:1 1 auto;min-height:0;width:100%;border:0;display:block;';
       this._iframe.setAttribute('title', 'KR Lottery Kit');
       this._onMessage = (ev) => {
