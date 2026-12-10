@@ -463,7 +463,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
 </head>
 <body>
 <header><div class="bar">
-  <div class="brand"><img class="logo-img" src="/kr_lottery_kit_panel/static/img/logo.webp?v=__VERSION__" alt="" width="34" height="34"><span>LotTo</span></div>
+  <div class="brand"><img class="logo-img" src="/api/kr_lottery_kit_panel/static/img/logo.webp?v=__VERSION__" alt="" width="34" height="34"><span>LotTo</span></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <span class="spacer"></span>
   <button class="tool" id="btn-settings" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙️</span><span id="settings-label"></span></button>
@@ -830,7 +830,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     stats: "icon_stats", auto: "icon_auto", receipt: "icon_history", numstats: "icon_numstats", insight: "icon_stats" };
   // Decorative image; if it fails to load, fall back to the emoji (or nothing).
   function art(name, cls, fallback) {
-    var img = h("img", { cls: cls, src: "/kr_lottery_kit_panel/static/img/" + name + ".webp", alt: "", decoding: "async" });
+    var img = h("img", { cls: cls, src: "/api/kr_lottery_kit_panel/static/img/" + name + ".webp", alt: "", decoding: "async" });
     img.addEventListener("error", function () {
       var alt = h("span", { cls: "ic", text: fallback || "" });
       if (img.parentNode) img.parentNode.replaceChild(alt, img);

@@ -95,7 +95,7 @@ class LotteryPageView(HomeAssistantView):
             .replace("__PREFS_JSON__", prefs_json)
         )
         # Inject ha-bridge.js before first <script> so api/* calls carry Bearer token
-        bridge_tag = f'<script nonce="{nonce}" src="/kr_lottery_kit_panel/ha-bridge.js"></script>\n'
+        bridge_tag = f'<script nonce="{nonce}" src="/api/kr_lottery_kit_panel/ha-bridge.js"></script>\n'
         html = html.replace("<title>LotTo</title>", f"<title>LotTo</title>\n{bridge_tag}", 1)
         return web.Response(
             text=html,
