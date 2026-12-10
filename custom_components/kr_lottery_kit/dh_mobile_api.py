@@ -18,6 +18,8 @@ from typing import Any, Optional
 
 import aiohttp
 
+from .dh_pacing import paced_client_session  # server protection — do not remove (AGENTS.md)
+
 _LOGGER = logging.getLogger(__name__)
 
 MA_LOTTERY_URL = "https://ma.dhlottery.co.kr"
@@ -57,7 +59,8 @@ class DhMobileApiClient:
 
     def _ensure_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
-            self._session = aiohttp.ClientSession(
+            # paced_client_session spaces every DH Lottery request by >= 1 s (AGENTS.md).
+            self._session = paced_client_session(
                 headers={
                     "User-Agent": _DEFAULT_UA,
                     "Accept": "application/json",
