@@ -3,14 +3,11 @@ from __future__ import annotations
 
 DOMAIN = "kr_lottery_kit"
 INTEGRATION_NAME = "KR Lottery Kit"
-APP_VERSION = "1.0.10"
+APP_VERSION = "1.0.11"
 
 CONF_ACCOUNTS = "accounts"
 CONF_ENABLE_LOTTO_PURCHASE = "enable_lotto_purchase"
 CONF_ADMIN_ONLY = "admin_only"
-CONF_ENABLE_PENSION_PURCHASE = "enable_pension_purchase"
-CONF_PENSION_WORKER_URL = "pension_worker_url"
-CONF_PENSION_WORKER_TOKEN = "pension_worker_token"
 CONF_SCAN_INTERVAL = "scan_interval"
 
 DEFAULT_SCAN_INTERVAL = 3600
@@ -30,3 +27,6 @@ STATIC_PANEL_URL = "/api/kr_lottery_kit_panel"
 STATIC_MODULE_URL = "/kr_lottery_kit_panel"
 DATA_SUBDIR = ".storage/kr_lottery_kit"
 ISSUE_AUTH_LOCKED = "auth_locked"
+
+# Options removed in 1.0.11 (Pension 720+ purchase); dropped by async_migrate_entry.
+REMOVED_OPTION_KEYS = ("enable_pension_purchase", "pension_worker_url", "pension_worker_token")
