@@ -9,18 +9,15 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_ACCOUNTS,
-    CONF_PENSION_WORKER_TOKEN,
-    CONF_PENSION_WORKER_URL,
     DOMAIN,
 )
 
 TO_REDACT = {
     CONF_ACCOUNTS,
-    CONF_PENSION_WORKER_TOKEN,
-    CONF_PENSION_WORKER_URL,
     "username",
     "password",
     "token",
+    "pension_worker_token",
     "csrf",
     "session",
     "cookie",
@@ -50,7 +47,6 @@ async def async_get_config_entry_diagnostics(
         "runtime": {
             "configured_account_count": len(coord.accounts) if coord else 0,
             "lotto_purchase_enabled": coord.enable_lotto_purchase if coord else False,
-            "pension_worker_configured": bool(coord.pension_worker_url) if coord else False,
             "latest_lotto_round": ((coord.data or {}).get("lotto_winning") or {}).get("round_no")
             if coord
             else None,

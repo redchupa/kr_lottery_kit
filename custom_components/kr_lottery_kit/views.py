@@ -17,7 +17,6 @@ from .coordinator import KrLotteryCoordinator
 from .dashboard_api import (
     CSRF_HEADER,
     LOTTO_ACTIONS,
-    PENSION_ACTIONS,
     DashboardInputError,
     csrf_ok,
 )
@@ -164,7 +163,7 @@ class LotteryDashboardView(HomeAssistantView):
             )
         actions = {
             key: {"label": label, "amount": amount}
-            for key, (_, label, amount) in {**LOTTO_ACTIONS, **PENSION_ACTIONS}.items()
+            for key, (_, label, amount) in LOTTO_ACTIONS.items()
         }
         return _json_resp(
             {
@@ -172,8 +171,9 @@ class LotteryDashboardView(HomeAssistantView):
                 "starting": coord.data is None,
                 "lotto_enabled": True,
                 "pension_enabled": True,
-                # Pension 720+ needs a browser; only buyable through a configured worker.
-                "pension_purchase": bool((data.get("capabilities") or {}).get("pension_purchase")),
+                # Pension 720+ purchase is not supported (needs a real browser).
+                "pension_purchase": False,
+                "lotto_purchase": bool(coord.enable_lotto_purchase),
                 "purchase_available": _purchase_time_open(),
                 "cooldown_seconds": int(guard.cooldown_seconds),
                 "actions": actions,
@@ -536,7 +536,6 @@ class LotteryDiagnosticsView(HomeAssistantView):
             f"KR Lottery Kit {APP_VERSION}",
             f"accounts: {len(coord.usernames)}",
             f"lotto purchase: {'on' if coord.enable_lotto_purchase else 'off'}",
-            f"pension worker: {'set' if coord.pension_worker_url else 'not set'}",
             f"admin only: {'on' if coord.admin_only else 'off'}",
             "",
             "--- recent log ---",

@@ -8,7 +8,6 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -23,9 +22,6 @@ from .const import (
     CONF_ACCOUNTS,
     CONF_ADMIN_ONLY,
     CONF_ENABLE_LOTTO_PURCHASE,
-    CONF_ENABLE_PENSION_PURCHASE,
-    CONF_PENSION_WORKER_TOKEN,
-    CONF_PENSION_WORKER_URL,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -33,24 +29,7 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
-from .pension_worker import normalize_worker_url
 from .purchase_guard import MAX_ACCOUNTS, clamp_update_interval
-
-# Collapsed "advanced" section holding the optional Pension 720+ Companion Worker
-# settings. Most users never need it, so it stays folded away and blank.
-SECTION_PENSION_WORKER = "pension_worker"
-_SECTION_KEYS = (CONF_PENSION_WORKER_URL, CONF_PENSION_WORKER_TOKEN)
-
-
-def _flatten(user_input: dict[str, Any] | None) -> dict[str, Any]:
-    """Lift the collapsed section's fields to the top level."""
-    flat = dict(user_input or {})
-    nested = flat.pop(SECTION_PENSION_WORKER, None)
-    if isinstance(nested, dict):
-        for key in _SECTION_KEYS:
-            if key in nested:
-                flat[key] = nested[key]
-    return flat
 
 
 def _extract_accounts(
@@ -120,31 +99,10 @@ def _schema(defaults: dict[str, Any], include_accounts: bool = True) -> vol.Sche
     ] = BooleanSelector()
     fields[
         vol.Optional(
-            CONF_ENABLE_PENSION_PURCHASE,
-            default=bool(defaults.get(CONF_ENABLE_PENSION_PURCHASE, True)),
-        )
-    ] = BooleanSelector()
-    fields[
-        vol.Optional(
             CONF_ADMIN_ONLY,
             default=bool(defaults.get(CONF_ADMIN_ONLY, False)),
         )
     ] = BooleanSelector()
-    worker_url = str(defaults.get(CONF_PENSION_WORKER_URL, "") or "")
-    worker_fields: dict[Any, Any] = {
-        vol.Optional(CONF_PENSION_WORKER_URL, default=worker_url): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.URL)
-        ),
-        # NEVER prefill stored worker token
-        vol.Optional(CONF_PENSION_WORKER_TOKEN, default=""): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.PASSWORD)
-        ),
-    }
-    fields[vol.Required(SECTION_PENSION_WORKER)] = section(
-        vol.Schema(worker_fields),
-        # Unfold only when a worker is already configured.
-        {"collapsed": not worker_url},
-    )
     return vol.Schema(fields)
 
 
@@ -152,20 +110,13 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle config flow for KR Lottery Kit (public mode or up to 4 accounts)."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = _flatten(user_input)
-            worker_url_raw = str(user_input.get(CONF_PENSION_WORKER_URL, "") or "").strip()
-            try:
-                worker_url = normalize_worker_url(worker_url_raw)
-            except ValueError:
-                errors[SECTION_PENSION_WORKER] = "invalid_worker_url"
-                worker_url = ""
-
             if not errors:
                 accounts = _extract_accounts(user_input)
                 await self.async_set_unique_id(DOMAIN)
@@ -179,14 +130,7 @@ class KrLotteryKitConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_ENABLE_LOTTO_PURCHASE: bool(
                         user_input.get(CONF_ENABLE_LOTTO_PURCHASE, True)
                     ),
-                    CONF_ENABLE_PENSION_PURCHASE: bool(
-                        user_input.get(CONF_ENABLE_PENSION_PURCHASE, True)
-                    ),
                     CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
-                    CONF_PENSION_WORKER_URL: worker_url,
-                    CONF_PENSION_WORKER_TOKEN: str(
-                        user_input.get(CONF_PENSION_WORKER_TOKEN, "") or ""
-                    ).strip(),
                 }
                 return self.async_create_entry(title=INTEGRATION_NAME, data=data)
 
@@ -259,16 +203,7 @@ class KrLotteryKitOptionsFlow(OptionsFlow):
         existing_accounts = current.get(CONF_ACCOUNTS) or []
 
         if user_input is not None:
-            user_input = _flatten(user_input)
-            worker_url_raw = str(user_input.get(CONF_PENSION_WORKER_URL, "") or "").strip()
-            try:
-                worker_url = normalize_worker_url(worker_url_raw)
-            except ValueError:
-                errors[SECTION_PENSION_WORKER] = "invalid_worker_url"
-                worker_url = ""
-
             if not errors:
-                new_token = str(user_input.get(CONF_PENSION_WORKER_TOKEN, "") or "").strip()
                 accounts = _extract_accounts(user_input, existing=existing_accounts)
                 return self.async_create_entry(
                     title="",
@@ -281,14 +216,7 @@ class KrLotteryKitOptionsFlow(OptionsFlow):
                         CONF_ENABLE_LOTTO_PURCHASE: bool(
                             user_input.get(CONF_ENABLE_LOTTO_PURCHASE, True)
                         ),
-                        CONF_ENABLE_PENSION_PURCHASE: bool(
-                            user_input.get(CONF_ENABLE_PENSION_PURCHASE, True)
-                        ),
                         CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
-                        CONF_PENSION_WORKER_URL: worker_url,
-                        CONF_PENSION_WORKER_TOKEN: new_token
-                        if new_token
-                        else str(current.get(CONF_PENSION_WORKER_TOKEN, "") or ""),
                     },
                 )
 

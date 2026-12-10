@@ -5,12 +5,25 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import DOMAIN, REMOVED_OPTION_KEYS
 from .coordinator import KrLotteryCoordinator
 from .panel import async_remove_panel, async_setup_panel
 from .views import async_register_views
 
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """1.1 -> 1.2: drop the removed Pension 720+ purchase options."""
+    if entry.version > 1:
+        return False
+    if entry.version == 1 and entry.minor_version < 2:
+        data = {k: v for k, v in entry.data.items() if k not in REMOVED_OPTION_KEYS}
+        options = {k: v for k, v in entry.options.items() if k not in REMOVED_OPTION_KEYS}
+        hass.config_entries.async_update_entry(
+            entry, data=data, options=options, version=1, minor_version=2
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

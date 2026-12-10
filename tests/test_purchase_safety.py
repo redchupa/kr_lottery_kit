@@ -1,4 +1,4 @@
-"""Double-purchase safety: worker uncertainty, persisted locks, reauth precedence."""
+"""Double-purchase safety: persisted locks, reauth precedence."""
 from __future__ import annotations
 
 from datetime import date
@@ -6,9 +6,8 @@ import importlib.util
 from pathlib import Path
 import sys
 import types
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
-import aiohttp
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,76 +29,6 @@ def _load_mod(name: str):
     sys.modules[full] = mod
     spec.loader.exec_module(mod)
     return mod
-
-
-class _FakeResp:
-    def __init__(self, status: int, body):
-        self.status = status
-        self._body = body
-
-    async def json(self, content_type=None):
-        if isinstance(self._body, Exception):
-            raise self._body
-        return self._body
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        return False
-
-
-class _FakeSession:
-    def __init__(self, outcome):
-        self._outcome = outcome
-
-    def post(self, *args, **kwargs):
-        if isinstance(self._outcome, Exception):
-            raise self._outcome
-        return self._outcome
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        return False
-
-
-async def _call(monkeypatch, outcome):
-    pw = _load_mod("pension_worker")
-    monkeypatch.setattr(pw.aiohttp, "ClientSession", lambda **kw: _FakeSession(outcome))
-    return await pw.call_pension_worker_purchase(
-        "https://worker.example.com", "", account_alias="Account_1", action="pension_auto_1"
-    ), pw
-
-
-@pytest.mark.asyncio
-async def test_pension_worker_marks_post_send_failures_uncertain(monkeypatch) -> None:
-    pw = _load_mod("pension_worker")
-
-    res, _ = await _call(monkeypatch, _FakeResp(200, {"message": "ok"}))
-    assert res == {"message": "ok"}
-
-    # Worker answered with an error: nothing was bought, safe to retry.
-    with pytest.raises(pw.PensionWorkerError) as err:
-        await _call(monkeypatch, _FakeResp(500, {"detail": "sold out"}))
-    assert not err.value.uncertain
-
-    # Never connected: nothing was sent.
-    conn_err = aiohttp.ClientConnectorError(MagicMock(), OSError("refused"))
-    with pytest.raises(pw.PensionWorkerError) as err:
-        await _call(monkeypatch, conn_err)
-    assert not err.value.uncertain
-
-    # Timed out after sending: the purchase may have gone through.
-    with pytest.raises(pw.PensionWorkerError) as err:
-        await _call(monkeypatch, TimeoutError())
-    assert err.value.uncertain
-
-    # 2xx but unreadable body: accepted, outcome unknown.
-    with pytest.raises(pw.PensionWorkerError) as err:
-        await _call(monkeypatch, _FakeResp(200, ValueError("bad json")))
-    assert err.value.uncertain
 
 
 def test_daily_pension_tracker_restore_only_today() -> None:

@@ -113,7 +113,6 @@ async def test_diagnostics_returns_scrubbed_copy_text() -> None:
     coord = MagicMock()
     coord.usernames = ["u1"]
     coord.enable_lotto_purchase = False
-    coord.pension_worker_url = ""
     coord.admin_only = False
     coord._ring_handler.tail.return_value = ["Account_1 login from 203.0.113.45 ok"]
     hass = MagicMock()

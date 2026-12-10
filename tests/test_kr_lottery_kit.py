@@ -164,23 +164,14 @@ def test_dashboard_api_security_and_alias_scrubbing() -> None:
         da.normalize_pension_manual(9, "123456")
 
 
-def test_login_guard_and_pension_worker_url_validation() -> None:
+def test_login_guard() -> None:
     dh_http = _load_mod("dh_http")
-    pw = _load_mod("pension_worker")
-
     t = [1000.0]
     lg = dh_http.LoginGuard("fp1234", clock=lambda: t[0])
     assert not lg.block_reason()
     lg.record_attempt()
     # Immediate second attempt blocked by 90s gap
     assert bool(lg.block_reason())
-
-    assert pw.normalize_worker_url("https://worker.example.com/") == "https://worker.example.com"
-    assert pw.normalize_worker_url("") == ""
-    with pytest.raises(ValueError):
-        pw.normalize_worker_url("ftp://bad.example.com")
-    with pytest.raises(ValueError):
-        pw.normalize_worker_url("https://user:pass@worker.example.com")
 
 
 def test_ledger_and_insights_helpers() -> None:

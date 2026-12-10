@@ -20,9 +20,6 @@ from .const import (
     CONF_ACCOUNTS,
     CONF_ADMIN_ONLY,
     CONF_ENABLE_LOTTO_PURCHASE,
-    CONF_ENABLE_PENSION_PURCHASE,
-    CONF_PENSION_WORKER_TOKEN,
-    CONF_PENSION_WORKER_URL,
     CONF_SCAN_INTERVAL,
     DATA_SUBDIR,
     DEFAULT_SCAN_INTERVAL,
@@ -38,7 +35,6 @@ from .dashboard_api import (
     account_aliases,
     configured_usernames,
     normalize_lotto_manual,
-    normalize_pension_manual,
     normalize_prefs,
     resolve_alias,
 )
@@ -57,7 +53,6 @@ from .features import (
     now_kst,
     validate_ledger_entries,
 )
-from .pension_worker import PensionWorkerError, call_pension_worker_purchase
 from .purchase_guard import (
     DAILY_PENSION_LIMIT,
     INTER_ACCOUNT_COOLDOWN_SECONDS,
@@ -131,9 +126,6 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.data_dir = Path(hass.config.path(DATA_SUBDIR)).resolve()
         self.enable_lotto_purchase = bool(merged.get(CONF_ENABLE_LOTTO_PURCHASE, False))
         self.admin_only = bool(merged.get(CONF_ADMIN_ONLY, False))
-        self.enable_pension_purchase = bool(merged.get(CONF_ENABLE_PENSION_PURCHASE, False))
-        self.pension_worker_url = str(merged.get(CONF_PENSION_WORKER_URL, "") or "").strip()
-        self.pension_worker_token = str(merged.get(CONF_PENSION_WORKER_TOKEN, "") or "").strip()
 
         raw_accounts = merged.get(CONF_ACCOUNTS) or []
         limited, _dropped = enforce_account_limit(raw_accounts, MAX_ACCOUNTS)
@@ -489,8 +481,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "accounts": accounts_view,
             "capabilities": {
                 "lotto_purchase": self.enable_lotto_purchase,
-                "pension_purchase": self.enable_pension_purchase and bool(self.pension_worker_url),
-                "pension_worker_configured": bool(self.pension_worker_url),
+                "pension_purchase": False,
                 "public_mode": len(self.usernames) == 0,
             },
         }
@@ -550,7 +541,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         if is_lotto and not self.enable_lotto_purchase:
             return "error", "로또 구매 기능이 통합 설정에서 비활성화되어 있습니다."
-        if is_pension and not (self.enable_pension_purchase and self.pension_worker_url):
+        if is_pension:
             return (
                 "error",
                 "연금복권720+ 구매는 이 통합에서 지원하지 않습니다(구매 사이트가 실제 브라우저를 요구). "
@@ -607,45 +598,7 @@ class KrLotteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     acc["last_error"] = msg[:200]
                     return "error", msg[:200]
 
-            # Pension 720+ via optional Companion Worker
-            count = 1 if action in ("pension_auto_1", "pension_manual") else 5
-            self.pension_tracker.check_allowed(username, count)
-            g_val, d_val = None, None
-            if action == "pension_manual":
-                gd = normalize_pension_manual(group, digits)
-                g_str, d_val = gd.split(",")
-                g_val = int(g_str)
-
-            record_cd = True
-            res = await call_pension_worker_purchase(
-                self.pension_worker_url,
-                self.pension_worker_token,
-                account_alias=alias_id,
-                action=action,
-                group=g_val,
-                digits=d_val,
-            )
-            self.pension_tracker.record_purchase(username, count)
-            await self._save_purchase_safety()
-            msg = str(res.get("message") or f"연금복권 {count}매 구매 요청 완료")
-            acc["last_result"] = msg
-            acc["last_error"] = "없음"
-            await self.async_request_refresh()
-            return "success", msg
-        except PensionWorkerError as exc:
-            if not exc.uncertain:
-                return "error", str(exc)
-            # The worker may have bought the tickets: count them toward today's
-            # limit and lock the account until the user checks the history.
-            self.pension_tracker.record_purchase(username, count)
-            lock_msg = (
-                "⚠️ 연금복권 구매 요청은 보냈지만 결과를 확인하지 못했습니다. "
-                f"구매가 됐을 수 있습니다. ({str(exc)[:120]})" + UNLOCK_HINT
-            )
-            self.uncertain_lock[username] = lock_msg
-            acc["last_error"] = lock_msg
-            await self._save_purchase_safety()
-            return "error", lock_msg
+            raise DashboardInputError("알 수 없는 작업입니다.")
         except (PurchaseGuardError, DashboardInputError) as exc:
             return "error", str(exc)
         finally:

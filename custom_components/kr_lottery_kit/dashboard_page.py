@@ -502,7 +502,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
       login: "로그인", ok: "정상", fail: "실패", sync: "동기화", updatedAt: "마지막 갱신", buy: "구매하기",
       lottoCur: "로또 이번 회차", lottoPrev: "로또 지난 회차", penCur: "연금복권 이번 회차", penPrev: "연금복권 지난 회차",
       winning: "최신 당첨번호", none: "구매 내역 없음", weekly: "주간", games: "게임", tickets: "매", round: "회",
-      penNoBuy: "연금복권 구매는 이 통합에서 지원하지 않아요. 연금복권 구매 사이트는 실제 브라우저가 있어야 해서 Home Assistant만으로는 살 수 없습니다. 구매는 기존 LotTo 애드온이나 동행복권 앱·사이트를 이용해 주세요. 당첨번호와 구매내역 조회는 여기서 계속 됩니다.",
+      lottoOff: "로또 구매 기능이 꺼져 있어요. 설정 → 기기 및 서비스 → KR Lottery Kit → 구성에서 \"로또 6/45 구매 기능 허용\"을 켜 주세요.",
       winNums: "당첨번호", auto1: "자동 1매", auto5: "자동 5매", manual1: "수동 1매", pAuto1: "자동 1매", pAuto5: "자동 5매", pManual: "수동 1매",
       luckyPick: "🍀 행운 번호 뽑기", manualHint: "6칸을 쉼표로 구분 · 자동으로 채울 칸은 auto (반자동)",
       running: "진행 중… (연금은 최대 1~2분)", confirmTitle: "구매 확인", cancel: "취소", confirm: "구매",
@@ -624,7 +624,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
       login: "Login", ok: "OK", fail: "Failed", sync: "Sync", updatedAt: "Last update", buy: "Buy tickets",
       lottoCur: "Lotto · this round", lottoPrev: "Lotto · last round", penCur: "Pension · this round", penPrev: "Pension · last round",
       winning: "Latest winning numbers", none: "No tickets", weekly: "Week", games: "games", tickets: " tickets", round: "",
-      penNoBuy: "Pension 720+ purchases are not supported by this integration: the Pension shop needs a real browser, which Home Assistant alone cannot provide. Buy with the LotTo add-on or the DH Lottery app/site. Winning numbers and purchase history still work here.",
+      lottoOff: "Lotto purchases are turned off. Turn on \"Allow Lotto 6/45 purchases\" under Settings → Devices & services → KR Lottery Kit → Configure.",
       winNums: "Winning", auto1: "Auto 1", auto5: "Auto 5", manual1: "Manual 1", pAuto1: "Auto 1", pAuto5: "Auto 5", pManual: "Manual 1",
       luckyPick: "🍀 Lucky pick", manualHint: "6 values, comma separated · use auto to fill the rest",
       running: "in progress… (pension takes up to 1-2 min)", confirmTitle: "Confirm purchase", cancel: "Cancel", confirm: "Buy",
@@ -1061,6 +1061,7 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
     }
     if (data.lotto_enabled) {
       body.push(h("div", { cls: "sect big", text: "🎱 " + t("lottoName") }));
+      if (data.lotto_purchase === false) { body.push(h("div", { cls: "hint", text: t("lottoOff") })); avail = false; }
       body.push(h("div", { cls: "btns" }, [btn(t("auto1"), "lotto_auto_1", "", !avail), btn(t("auto5"), "lotto_auto_5", "", !avail)]));
       var lottoFoldStart = body.length;
       var dr = draft(acc);
@@ -1118,12 +1119,8 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 22px
       drawPick(false);
       foldTail(body, lottoFoldStart, "lotto-manual", t("foldLotto"));
     }
-    if (data.pension_enabled) {
+    if (data.pension_enabled && data.pension_purchase !== false) {
       body.push(h("div", { cls: "sect big", text: "🎟️ " + t("pensionName") }));
-    }
-    if (data.pension_enabled && data.pension_purchase === false) {
-      body.push(h("div", { cls: "hint", text: t("penNoBuy") }));
-    } else if (data.pension_enabled) {
       body.push(h("div", { cls: "btns" }, [btn(t("pAuto1"), "pension_auto_1"), btn(t("pAuto5"), "pension_auto_5")]));
       var penFoldStart = body.length;
       var pd = draft(acc), pm = String(acc.pension_manual || "").split(",");

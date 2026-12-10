@@ -15,26 +15,10 @@
           "account_4_password": "Account 4 Password",
           "scan_interval": "Polling interval (seconds, min 1800s)",
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in, weekly 5-game guard)",
-          "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
           "admin_only": "Mostra il pannello laterale e i suoi dati solo agli amministratori (gli stati delle entità restano visibili)"
         },
         "data_description": {
-          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply.",
-          "enable_pension_purchase": "Only takes effect when a Companion Worker URL is set in the advanced section below. With the URL blank this switch does nothing."
-        },
-        "sections": {
-          "pension_worker": {
-            "name": "Advanced: Pension 720+ Companion Worker (leave blank in most cases)",
-            "description": "The Pension 720+ shop needs a real browser, so Home Assistant alone cannot buy it. Fill these in only if you run a separate server (Companion Worker) that drives a browser for you. Leaving them blank keeps draws, stats and Lotto purchases fully working.",
-            "data": {
-              "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-              "pension_worker_token": "Optional Companion Worker Bearer Token"
-            },
-            "data_description": {
-              "pension_worker_url": "Base address of your worker. Example: http://192.168.0.10:8080 (do not add /api/purchase). The existing LotTo add-on address does not work here.",
-              "pension_worker_token": "The secret you configured on the worker; sent in the Authorization: Bearer header. Example: 2f9c1e7a5b8d4c3e. Leave blank if your worker has no auth."
-            }
-          }
+          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply."
         }
       },
       "reauth_confirm": {
@@ -52,9 +36,6 @@
         }
       }
     },
-    "error": {
-      "invalid_worker_url": "Worker URL must start with http:// or https:// without embedded credentials."
-    },
     "abort": {
       "already_configured": "KR Lottery Kit is already configured.",
       "reauth_successful": "Reauthentication succeeded."
@@ -64,7 +45,7 @@
     "step": {
       "init": {
         "title": "KR Lottery Kit Options",
-        "description": "Leave password or token fields blank to keep existing stored values.",
+        "description": "Leave password fields blank to keep existing stored values.",
         "data": {
           "account_1_username": "Account 1 ID",
           "account_1_password": "Account 1 New Password (blank to keep)",
@@ -76,31 +57,12 @@
           "account_4_password": "Account 4 New Password (blank to keep)",
           "scan_interval": "Polling interval (seconds, min 1800s)",
           "enable_lotto_purchase": "Enable Lotto 6/45 purchase (opt-in)",
-          "enable_pension_purchase": "Enable Pension 720+ purchase via Companion Worker (opt-in)",
           "admin_only": "Mostra il pannello laterale e i suoi dati solo agli amministratori (gli stati delle entità restano visibili)"
         },
         "data_description": {
-          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply.",
-          "enable_pension_purchase": "Only takes effect when a Companion Worker URL is set in the advanced section below. With the URL blank this switch does nothing."
-        },
-        "sections": {
-          "pension_worker": {
-            "name": "Advanced: Pension 720+ Companion Worker (leave blank in most cases)",
-            "description": "The Pension 720+ shop needs a real browser, so Home Assistant alone cannot buy it. Fill these in only if you run a separate server (Companion Worker) that drives a browser for you. Leaving them blank keeps draws, stats and Lotto purchases fully working.",
-            "data": {
-              "pension_worker_url": "Optional Pension 720+ Companion Worker URL",
-              "pension_worker_token": "New Companion Worker Token (blank to keep)"
-            },
-            "data_description": {
-              "pension_worker_url": "Base address of your worker. Example: http://192.168.0.10:8080 (do not add /api/purchase). The existing LotTo add-on address does not work here.",
-              "pension_worker_token": "The secret you configured on the worker; sent in the Authorization: Bearer header. Example: 2f9c1e7a5b8d4c3e. Leave blank if your worker has no auth."
-            }
-          }
+          "enable_lotto_purchase": "When on, Lotto can be bought from the dashboard and the button. The weekly 5-game cap and sales-hour limits always apply."
         }
       }
-    },
-    "error": {
-      "invalid_worker_url": "Worker URL must start with http:// or https:// without embedded credentials."
     }
   },
   "entity": {
