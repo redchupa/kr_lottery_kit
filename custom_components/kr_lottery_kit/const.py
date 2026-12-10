@@ -3,7 +3,7 @@ from __future__ import annotations
 
 DOMAIN = "kr_lottery_kit"
 INTEGRATION_NAME = "KR Lottery Kit"
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 
 CONF_ACCOUNTS = "accounts"
 CONF_ENABLE_LOTTO_PURCHASE = "enable_lotto_purchase"
@@ -25,5 +25,8 @@ PANEL_TITLE = "LotTo"
 PANEL_ICON = "mdi:ticket-confirmation-outline"
 API_PREFIX = "/api/kr_lottery_kit"
 STATIC_PANEL_URL = "/api/kr_lottery_kit_panel"
+# The panel module is imported by the HA frontend, not navigated to, so it
+# keeps the plain static path; only pages inside the iframe need /api.
+STATIC_MODULE_URL = "/kr_lottery_kit_panel"
 DATA_SUBDIR = ".storage/kr_lottery_kit"
 ISSUE_AUTH_LOCKED = "auth_locked"
