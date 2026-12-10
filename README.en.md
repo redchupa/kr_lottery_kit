@@ -21,3 +21,11 @@ Runs purely on Home Assistant's built-in Python environment with zero external p
 - Supports opt-in Lotto 6/45 auto, semi-auto, and manual purchases natively in pure async Python (allowed by default on new installs; the weekly 5-game cap and sales-hour limits always apply; can be turned off in options).
 - Includes the 12-theme LotTo sidebar dashboard (zero external CDN, CSP-nonce protected, `textContent`-only DOM) with JSON/CSV ledger export and import.
 - Pension 720+ purchases are not supported: the Pension shop needs a real browser, which Home Assistant alone cannot provide. Pension winning numbers and purchase history still work; buy Pension tickets with the LotTo add-on or the DH Lottery app/site.
+
+<!-- ai-policy:start -->
+## 🛡️ AI use and server protection
+
+This code includes **server-protection logic** (request pacing, delays, cooldowns) so it does not overload DH Lottery (동행복권).
+Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
+AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (RSAL-1.0: non-commercial use, server-protection logic must be kept, no AI training).
+<!-- ai-policy:end -->
