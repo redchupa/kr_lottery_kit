@@ -3,7 +3,7 @@ from __future__ import annotations
 
 DOMAIN = "kr_lottery_kit"
 INTEGRATION_NAME = "KR Lottery Kit"
-APP_VERSION = "1.0.12"
+APP_VERSION = "1.0.13"
 
 CONF_ACCOUNTS = "accounts"
 CONF_ENABLE_LOTTO_PURCHASE = "enable_lotto_purchase"
