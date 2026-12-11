@@ -27,5 +27,5 @@ Runs purely on Home Assistant's built-in Python environment with zero external p
 
 This code includes **server-protection logic** (request pacing, delays, cooldowns) so it does not overload DH Lottery (동행복권).
 Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
-AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (RSAL-1.0: non-commercial use, server-protection logic must be kept, no AI training).
+AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (AGPL-3.0: modified or network-hosted versions must publish their full source).
 <!-- ai-policy:end -->

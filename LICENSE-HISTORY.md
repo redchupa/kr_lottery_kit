@@ -3,10 +3,12 @@
 | Versions | License |
 |---|---|
 | Published before 2026-12-10 (up to commit `ab3c873eb125`) | MIT License |
-| Published on or after 2026-12-10 | redchupa Source-Available License 1.0 (RSAL-1.0), see [LICENSE](LICENSE) |
+| Published on 2026-12-10 (up to commit `c69aae2294b7`) | redchupa Source-Available License 1.0 (RSAL-1.0) |
+| Published on or after 2026-12-11 | GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE) |
 
-Copies obtained before 2026-12-10 remain under their original license. Everything published from 2026-12-10 onward,
-including all later changes, is licensed only under RSAL-1.0.
+Copies obtained earlier remain under the license that applied when they were published. Everything published from
+2026-12-11 onward, including all later changes, is licensed only under AGPL-3.0. The switch from RSAL-1.0 to
+AGPL-3.0 was made so the integration can be listed in the HACS default repository, which requires an OSI-approved license.
 
 ## Previous license text
 
